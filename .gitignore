@@ -25,3 +25,6 @@ venv/
 
 # Claude Code runtime lock (session state, not code)
 .claude/scheduled_tasks.lock
+
+# Backup log (local runtime artifact, not code)
+backup.log
