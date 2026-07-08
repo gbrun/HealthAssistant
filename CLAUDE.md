@@ -153,14 +153,7 @@ See `data/state.md` (gitignored — updated as data is ingested).
 - **`ask` signal coverage:** single-point labs not in a `SIGNAL_GROUPS` group
   (e.g. calcium/sodium) currently only pull the lab *record*, not an extracted
   series. Token-budget cap to trim low-relevance series on large slices.
-- **Garmin:** schedule daily incremental sync; add more endpoints (SpO2, training
-  readiness, VO2) — the raw-cache design means new metrics backfill cleanly.
-- **Strength training:** exercises/sets/reps/weight from a dedicated app (e.g. Strong
-  CSV export) → new record type + `ask` integration. Enables creatine↔strength and
-  InBody muscle mass↔load correlations.
-- Decide the LLM lane for automation (API pay-as-you-go vs local model). Text-first
-  means a local model is viable for the structuring step.
-- Wrap the scripts into one CLI; add pytest + eval fixtures (synthetic data only).
+
 
 ## Skill routing
 
