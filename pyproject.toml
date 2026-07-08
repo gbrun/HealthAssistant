@@ -1,0 +1,20 @@
+[project]
+name = "health-assistant"
+version = "0.1.0"
+description = "Durable, local-only personal health-data repository (ingest, meds, signals, ask)."
+requires-python = ">=3.10"   # floor set by the Garmin dep; core is stdlib-only
+# and runs on 3.9 too, but 3.10 is the maintained minimum once Garmin is in play.
+# The core live path (ingest / review / med / signals / ask) has NO runtime deps.
+dependencies = []
+
+# Optional, Garmin-only. Kept in a dependency-group (not a hard dep) so a
+# core-only clone installs nothing. The garth-based 0.2.x line needs Python
+# >=3.10; this repo's venv runs 3.12 (see .python-version). Pinned below 0.3
+# because 0.3.x rewrote auth off garth and would need a different login flow.
+[dependency-groups]
+garmin = ["garminconnect>=0.2.28,<0.3"]
+
+[tool.uv]
+# This project is a set of top-level scripts run as `python3 <name>.py`, not an
+# installed package — tell uv not to build/install the project itself, only deps.
+package = false

@@ -1,0 +1,27 @@
+# PRIVACY GUARANTEE: no personal health data is ever committed.
+# Everything under data/ (inbox, records, originals, signals, caches) stays local.
+data/
+
+# Secrets (Garmin credentials) — live at repo root, so NOT covered by data/.
+# .env.example (placeholders) IS committed as the template.
+.env
+.env.*
+!.env.example
+
+# Plans / design docs may quote real readings verbatim (PHI) — keep local.
+plans/
+
+# python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# macOS
+.DS_Store
+
+# harness plans (may cite real readings — PHI, same rule as plans/)
+.harness/
+
+# Claude Code runtime lock (session state, not code)
+.claude/scheduled_tasks.lock
