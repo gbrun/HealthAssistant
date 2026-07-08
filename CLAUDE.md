@@ -144,74 +144,20 @@ verify by running the relevant script on real records and eyeballing output
 on real data — treat that as the verification signal. A pytest suite + eval
 fixtures (on synthetic, non-PII data) are planned, not built.
 
-## Current state (as of 2026-07)
+## Current state
 
-- 5 documents ingested + reviewed: 33-page Dasa blood panel (72 analytes),
-  3 imaging laudos (coronary CT, abdomen/pelvis CT, abdomen+prostate US), 1 InBody.
-- Meds spine loaded: 5 active (Vyzulta, Rusovas, Dexilant, CoQ10+Omega3, Creatina
-  2.5 g) + 1 stopped interval (Creatina 5 g).
-- `signals.db`: ~1954 points / 107 metrics. Labs+InBody as before, PLUS live Garmin:
-  daily metrics over ~90 days (sleep/HRV/steps/RHR/stress/calories/intensity/
-  body-battery) + daily weight + per-day logged-workout aggregates (activity count/
-  duration/distance/calories; 69 active days of 90). Plus a second table,
-  `activities`: 81 per-session workout rows (type/duration/distance/calories/avg+max
-  HR, keyed by activityId) — query with `signals.py activities`. NB the maintainer
-  logs **surfing as `open_water_swimming`** (raw typeKey kept faithful — see memory). Garmin weight (conf 0.95) supersedes InBody
-  (0.8) on recent dates; both agree (~98 kg), a good cross-source sanity check.
-  **Body composition is InBody-ONLY** — Garmin's consumer-scale bioimpedance
-  (muscle/bone/fat/water) is too imprecise, so `rows_from_garmin` keeps weight only
-  and drops those fields (see memory `inbody-owns-body-composition-not-garmin`).
-- Garmin sync is LIVE: token cached at `data/.garmin_tokens/`, creds in git-ignored
-  `.env`. Re-sync anytime with `uv run python garmin_sync.py` (incremental).
-- **Static profile authored** (`data/profile.md`, singleton, hand-authored →
-  `needs_review: false` since there's no extraction to review). DOB 1974-05-29
-  (age computed at query time, not stored), male, 181 cm, blood type O+, no known
-  allergies, ocular hypertension / glaucoma predisposition (the reason Vyzulta is
-  on the spine), three ACL reconstructions (2000/2002/2004). `ask` prepends it to
-  every slice cited `record: data/profile.md`, so demographic context is always
-  present for range/eGFR interpretation.
-- **`ask` now pulls signals, not just documents.** A question that implicates a
-  metric assembles the matching time-series alongside the reviewed records, each
-  cited `signal:<metric>@<start>..<end>` (the design's citation contract). Metric
-  selection is a bilingual EN/pt-BR semantic table (`SIGNAL_GROUPS`) mapping terms
-  like *liver / fígado / enzyme* → `gama_gt, tgo_ast, tgp_alt, fosfatase_alcalina`
-  (needed because metric names are raw pt-BR analyte keys); an exact metric name
-  also matches. Series are window-filtered like records; dense Garmin series
-  (88–90 daily points) downsample to **weekly means** above 26 points to bound the
-  token budget (design's aggregate rule), sparse lab series render raw with
-  confidence notes. `signals.py` exposes `load_series`/`all_metrics` for reuse;
-  `ask` degrades to documents-only if `signals.db` is unbuildable (never crashes).
+See `data/state.md` (gitignored — updated as data is ingested).
 
 ## Roadmap / next
 
-- **`signals` → `ask` — DONE & VERIFIED** (see Current state). Answers cite
-  `signal:<metric>@<start>..<end>`. Next refinements: coverage for single-point
-  labs not in a `SIGNAL_GROUPS` group (e.g. calcium/sodium — currently only their
-  lab *record* is pulled, not an extracted series); a token-budget cap that trims
-  low-relevance series when a slice would overflow.
-- **Garmin sync — LIVE & VERIFIED** (`garmin_sync.py` + `rows_from_garmin` in
-  `signals.py`). Ran against real Garmin (90 days, MFA login, token cached); response
-  shapes and unit conversions (grams→kg, seconds→hours) confirmed on real payloads.
-  v1 metric set: sleep (duration/stages/score), HRV, daily summary (steps/RHR/
-  calories/stress/intensity — note `floorsAscended` is null on this device, skipped),
-  body comp (weight/muscle/bone/BMI/fat%/water%). Backfill more with `--since`/`--days`.
-- **Per-activity (logged workouts) — LIVE & VERIFIED.** `get_activities_by_date`
-  added to `garmin_sync.py` ENDPOINTS (fits the `range` call kind; rest days cache
-  as `[]`). `rows_from_garmin` folds each day's sessions into DAILY aggregates —
-  `activity_count` / `activity_duration_min` / `activity_distance_km` /
-  `activity_calories` (+ `activity_training_effect` when present). Units verified on
-  real payloads (duration SECONDS→min, distance METERS→km); cross-checked one day's
-  aggregate against the raw JSON. Fetched 90 days: 69 active days. `ask`'s activity
-  keyword group surfaces them. Full per-session detail (type/HR/splits) stays in the
-  raw JSON.
-- **Per-session view — LIVE & VERIFIED.** Second table `activities` in signals.db
-  (keyed by activityId), rebuilt from the same raw JSON, holding per-workout
-  duration/distance/calories/avg+max HR/training-effect. `signals.py activities
-  [<type>]` shows a by-type summary + recent sessions. 81 sessions cross-checked
-  against the raw JSON (exact match). `aerobic_te` is null on current sessions, so
-  HR is the intensity proxy for now.
-  Next Garmin ideas: schedule a daily incremental sync; add more endpoints (SpO2,
-  training readiness, VO2) — the raw-cache design means new metrics backfill cleanly.
+- **`ask` signal coverage:** single-point labs not in a `SIGNAL_GROUPS` group
+  (e.g. calcium/sodium) currently only pull the lab *record*, not an extracted
+  series. Token-budget cap to trim low-relevance series on large slices.
+- **Garmin:** schedule daily incremental sync; add more endpoints (SpO2, training
+  readiness, VO2) — the raw-cache design means new metrics backfill cleanly.
+- **Strength training:** exercises/sets/reps/weight from a dedicated app (e.g. Strong
+  CSV export) → new record type + `ask` integration. Enables creatine↔strength and
+  InBody muscle mass↔load correlations.
 - Decide the LLM lane for automation (API pay-as-you-go vs local model). Text-first
   means a local model is viable for the structuring step.
 - Wrap the scripts into one CLI; add pytest + eval fixtures (synthetic data only).
@@ -221,9 +167,4 @@ fixtures (on synthetic, non-PII data) are planned, not built.
 When a request matches an available skill, invoke it via the Skill tool.
 - Process / ingest the inbox — one item at a time (new exams, laudos, InBody) → /process-inbox
 - Fetch / refresh / catch up Garmin data → /garmin-catchup
-- Architecture / plan review → /plan-eng-review
-- Bugs / errors → /investigate
-- QA / does-it-work → /qa
-- Code review / diff → /review
-- Feature requests, bug reports, or improvement batches → /harness
 - Holistic health panorama (monthly/quarterly check-in, after new exams) → /health-overview
