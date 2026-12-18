@@ -68,6 +68,7 @@ TYPE_DIRS = {
     "lab_panel": "labs",
     "imaging_report": "imaging",
     "inbody_scan": "inbody",
+    "bioimpedance_scan": "bioimpedance",   # non-InBody devices (own signal series)
     "prescription": "prescriptions",
     "exam_request": "exam_requests",
     "other": "other",

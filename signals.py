@@ -49,6 +49,11 @@ ALIAS = {
     "percentual_gordura": "body_fat_pct",
     "massa_de_gordura": "fat_mass",
     "imc": "bmi",
+    # lipid keys: panels up to 2025 used the *_colesterol form, 2026 the short one
+    "ldl_colesterol": "ldl",
+    "hdl_colesterol": "hdl",
+    "nao_hdl_colesterol": "nao_hdl",
+    "vldl_colesterol": "vldl",
 }
 
 FLOW = re.compile(
@@ -119,6 +124,28 @@ def rows_from_inbody(path: Path) -> list[tuple]:
         out.append(("weight", dt, float(peso), "kg", "inbody", ref, 0.8))
         out.append(("skeletal_muscle_mass", dt, float(mm), "kg", "inbody", ref, 0.8))
         out.append(("body_fat_pct", dt, float(pgc), "%", "inbody", ref, 0.8))
+    return out
+
+
+def rows_from_bioimpedance(path: Path) -> list[tuple]:
+    """Non-InBody bioimpedance scans (e.g. the endocrinologist's Bioeasy X550).
+    A DIFFERENT DEVICE from the InBody, so its readings go into their own
+    device-prefixed series (bioeasy_weight, bioeasy_body_fat_pct, …) and never
+    into the InBody series: cross-device bias would read as body change."""
+    text = path.read_text(encoding="utf-8")
+    d = frontmatter_date(text)
+    ref = str(path.relative_to(ROOT))
+    dev = re.search(r"^device_series:\s*([a-z0-9_]+)", text, re.M)
+    prefix = (dev.group(1) if dev else "bioimpedance") + "_"
+    out = []
+    comp = re.search(r"composition:\n(.*?)(?:\n\w|\Z)", section(text, "Structured"), re.S)
+    if comp:
+        for m in FLOW.finditer(comp.group(1)):
+            name, val, unit = m.group(1), m.group(2), (m.group(3) or "").strip()
+            if val == "null":
+                continue
+            out.append((prefix + canon(name), d, float(val), unit or None,
+                        prefix.rstrip("_"), ref, 0.75))
     return out
 
 
@@ -297,6 +324,8 @@ def build() -> int:
         rows += rows_from_lab(p)
     for p in (RECORDS / "inbody").rglob("*.md"):
         rows += rows_from_inbody(p)
+    for p in (RECORDS / "bioimpedance").rglob("*.md"):
+        rows += rows_from_bioimpedance(p)
     rows += rows_from_garmin()
     sessions = sessions_from_garmin()
 

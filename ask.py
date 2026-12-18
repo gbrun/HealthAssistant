@@ -59,6 +59,9 @@ TYPE_HINTS = {
     "inbody_scan": ("weight", "peso", "body fat", "gordura", "muscle", "músculo",
                     "musculo", "bmi", "imc", "composition", "composição", "inbody",
                     "visceral"),
+    "bioimpedance_scan": ("weight", "peso", "body fat", "gordura", "muscle", "músculo",
+                          "musculo", "bmi", "imc", "composition", "composição",
+                          "bioimpedância", "bioimpedancia", "bioeasy", "visceral"),
 }
 
 # Which SIGNAL series a question implicates. Metric names in signals.db are the raw

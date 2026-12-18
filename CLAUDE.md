@@ -60,7 +60,7 @@ data/inbox/*.pdf ──ingest──► data/records/<type>/<year>/*.md  (+ .sour
 | `review.py` | walk `needs_review: true` records; show digest; `[a]ccept`/`[e]dit`/`[o]pen`/`skip`. Accept sets `needs_review: false` + `reviewed_at`. | no |
 | `med.py` | the spine. Interactive `add`/`list`/`stop`/`change` for meds & supplements. One file per item, never deleted (stop sets `stop_date`). Dose change = stop old + start new. | no |
 | `garmin_sync.py` | fetch Garmin Connect signals (sleep/HRV/daily-summary/body-comp/logged-activities) → cache raw JSON to `data/garmin_raw/`. Interactive MFA login once, tokens cached under `data/.garmin_tokens/`; incremental + idempotent (skips cached days, `--refresh` re-pulls recent). Needs `garminconnect` (garth-based 0.2.x) — the one optional dep, in the uv `garmin` group. | no |
-| `signals.py` | build `signals.db` from lab + InBody records + `garmin_raw/`. TWO tables: `signals` (daily tidy long-format time-series) + `activities` (one row per logged workout, keyed by activityId — the per-session detail the daily grain can't hold). `list` / `<metric>` query a series; `activities [<type>]` the per-session view. | no |
+| `signals.py` | build `signals.db` from lab + InBody records + `garmin_raw/` (non-InBody bioimpedance scans, `records/bioimpedance/`, go to their own device-prefixed series like `bioeasy_weight`, never into the InBody series). TWO tables: `signals` (daily tidy long-format time-series) + `activities` (one row per logged workout, keyed by activityId — the per-session detail the daily grain can't hold). `list` / `<metric>` query a series; `activities [<type>]` the per-session view. | no |
 | `ask.py` | assemble the static profile + reviewed records + relevant signal series into a cited, bounded slice + transparent manifest → `data/.ask-slice.md`. Answer step is the LLM (Claude Code for now). | seam |
 | `data/profile.md` | static personal reference singleton (hand-authored, not a script): DOB, biological sex, height, blood type, ethnicity, allergies, chronic conditions, past surgeries, family history. Age is computed from DOB at query time. `ask` prepends it to every slice as demographic context (ranges/eGFR are sex- and age-specific). | no |
 | `experiments/extract.py` | PARKED API-based vision extraction probe. Needs `ANTHROPIC_API_KEY`. Not the live path. | yes |
@@ -68,7 +68,7 @@ data/inbox/*.pdf ──ingest──► data/records/<type>/<year>/*.md  (+ .sour
 ## Record format
 
 Every record is Markdown with YAML front-matter. Common fields: `schema_version`,
-`type` (`lab_panel` \| `imaging_report` \| `inbody_scan` \| `medication` \|
+`type` (`lab_panel` \| `imaging_report` \| `inbody_scan` \| `bioimpedance_scan` \| `medication` \|
 `supplement` \| `profile` \| `analysis`), `date` (ISO), `provider`, `source_file`, `content_sha256`,
 `extraction_method`, `extraction_confidence`, `needs_review`, `reviewed_at`.
 Body: `## Structured` (a ```yaml block), plus `## History` / `## Raw extracted
